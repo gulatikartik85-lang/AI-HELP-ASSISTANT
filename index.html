@@ -1,0 +1,129 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI Help Assistant</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6d4aff">
+<style>
+:root{--bg:#f6f5ff;--card:#fff;--tx:#1b1740;--mu:#6b6890;--pr:#6d4aff;--bl:#2d8cff;--bd:#e4e0ff}
+[data-t=dark]{--bg:#0f0a24;--card:#1a1438;--tx:#f3f1ff;--mu:#a9a4d6;--bd:#2d2559}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:84px}
+header{background:linear-gradient(135deg,var(--pr),var(--bl));color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;font-weight:700;font-size:18px}
+main{padding:14px;max-width:760px;margin:auto;animation:f .25s}@keyframes f{from{opacity:0;transform:translateY(6px)}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tool{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;text-decoration:none;color:var(--tx);font-size:14px;font-weight:600}
+input,textarea,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;margin:4px 0}
+button{background:linear-gradient(135deg,var(--pr),var(--bl));color:#fff;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:var(--card);color:var(--tx);border:1px solid var(--bd)}button:disabled{opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav a{flex:1;text-align:center;padding:10px 0;font-size:12px;color:var(--mu);text-decoration:none}nav a.on{color:var(--pr);font-weight:700}
+.out{white-space:pre-wrap;line-height:1.55}.m{margin:8px 0;padding:10px 12px;border-radius:14px;white-space:pre-wrap;line-height:1.5}
+.u{background:var(--pr);color:#fff;margin-left:20%}.a{background:var(--card);border:1px solid var(--bd);margin-right:10%}
+.sp{display:inline-block;width:16px;height:16px;border:3px solid var(--bd);border-top-color:var(--pr);border-radius:50%;animation:r .7s linear infinite}@keyframes r{to{transform:rotate(1turn)}}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}h3{margin:16px 0 6px}small,.mu{color:var(--mu)}
+</style></head><body>
+<header id="hd">AI Help Assistant</header><div id="ad"></div><main id="v"></main>
+<nav id="nv"></nav>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let token=localStorage.t||'',me=JSON.parse(localStorage.me||'null'),cfg={};
+document.documentElement.dataset.t=localStorage.th||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+const api=async(p,b,m)=>{const r=await fetch('/api/'+p,{method:m||(b?'POST':'GET'),headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:b?JSON.stringify(b):undefined});
+ const j=await r.json().catch(()=>({}));if(r.status===401&&token){logout(true)}if(!r.ok)throw new Error(j.error||'Something went wrong');return j};
+const logout=q=>{token='';me=null;localStorage.removeItem('t');localStorage.removeItem('me');if(!q)location.hash='#/';else location.hash='#/profile'};
+// id, title, category, icon, hint
+const T=[
+['homework','Homework Solver','study','📚','Type or paste your question'],['math','Maths Solver','study','➗','Enter the problem'],['science','Science Q&A','study','🔬','Ask a science question'],
+['notes','Notes Generator','study','📝','Topic or chapter'],['mcq','MCQ Generator','study','✅','Topic / paste text'],['exam','Exam Preparation','study','🎯','Subject, exam date, weak topics'],
+['summary','Chapter Summary','study','📖','Paste the chapter text'],['quiz','Quiz Generator','study','❓','Topic'],
+['email','Email Writer','write','✉️','Who, what, tone'],['letter','Letter Writer','write','💌','Purpose and details'],['application','Application Writer','write','📄','Leave / job / school application details'],
+['resume','Resume Maker','write','👔','Name, education, skills, experience'],['cover','Cover Letter','write','🧾','Job role + your background'],['paragraph','Paragraph Writer','write','🔤','Topic'],
+['essay','Essay Writer','write','🖋️','Topic and word count'],['grammar','Grammar Fix','write','🔍','Paste your text'],['rewrite','Text Rewriter','write','♻️','Paste your text'],
+['business','Business Ideas','life','💡','Budget, skills, city'],['career','Career Guidance','life','🧭','Your interests and education'],['interview','Interview Prep','life','🎤','Job role'],
+['cooking','Cooking Ideas','life','🍳','Ingredients you have'],['travel','Travel Planner','life','✈️','Place, days, budget'],['planner','Daily Planner','life','🗓️','Your tasks'],
+['budget','Budget Planner','life','💰','Monthly income and expenses'],['info','General Info','life','ℹ️','Ask anything'],
+['shayari','Shayari','creative','🌹','Mood / topic'],['story','Story','creative','📕','Idea or characters'],['jokes','Jokes','creative','😂','Topic'],['caption','Instagram Captions','creative','📸','Photo description'],
+['bio','Bio Generator','creative','🪪','About you'],['ytideas','YouTube Ideas','creative','▶️','Your niche'],['social','Social Post','creative','📣','Topic and platform'],['script','Video Script','creative','🎬','Topic and length'],
+['translate','Translator','translate','🌐','Text to translate'],['imgsolve','Image Question Solver','image','🖼️','Upload a photo of the question'],['imgdesc','Image Description','image','👁️','Upload an image'],['ocr','OCR Text Extract','image','🔡','Upload an image with text']];
+const CATS={study:'Study',write:'Writing',life:'Daily Life',creative:'Creative Studio',translate:'Translator',image:'Image Tools'};
+const LOCAL=[['calc','Calculator','🧮'],['words','Word Counter','🔢'],['pass','Password Generator','🔑'],['unit','Unit Converter','📏'],['imgz','Image Compressor','🗜️'],['notes','My Notes','🗒️']];
+const TIPS=['Be specific: add class, subject or goal for better answers.','Ask follow-ups in Chat instead of starting over.','Use Hindi or English, whichever you think in.','Save good answers with ★ in History.','Turn on dark mode in Profile to save battery.'];
+const tool=id=>T.find(t=>t[0]===id);
+const tcard=t=>`<a class="tool" href="#/t/${t[0]}">${t[3]}<br>${t[1]}</a>`;
+const recent=()=>JSON.parse(localStorage.rc||'[]');
+const NAV=[['','🏠','Home'],['chat','💬','Chat'],['study','🎓','Study'],['creative','🎨','Creative'],['tools','🧰','Tools'],['history','🕘','History'],['profile','👤','Profile']];
+function login(){return `<div class="card"><b>Log in to use AI</b><br><small>Needed to keep the service secure and save your history.</small><br><br><a href="#/profile"><button>Log in / Sign up</button></a></div>`}
+const copy=t=>navigator.clipboard.writeText(t);const share=t=>navigator.share?navigator.share({text:t}).catch(()=>{}):copy(t);
+window.CP=i=>copy(window._o[i]);window.SH=i=>share(window._o[i]);window._o=[];
+const acts=t=>{_o.push(t);const i=_o.length-1;return `<div class="row" style="margin-top:8px"><button class="g" onclick="CP(${i})">Copy</button><button class="g" onclick="SH(${i})">Share</button></div>`};
+let chat=[];
+const R={
+'':()=>{const d=new Date().getDate();return `<div class="card"><b>👋 Hi${me?' '+esc(me.name||''):''}! How can I help today?</b>
+<div class="row" style="margin-top:8px"><input id="q" placeholder="Ask AI anything..." style="flex:5"><button id="mic" class="g" style="flex:0 0 48px">🎤</button><button id="go" style="flex:0 0 60px">Ask</button></div></div>
+${cfg.notice?`<div class="card">📢 ${esc(cfg.notice)}</div>`:''}
+<h3>Popular tools</h3><div class="grid">${['homework','email','resume','translate','caption','career'].map(i=>tcard(tool(i))).join('')}</div>
+${recent().length?`<h3>Recently used</h3><div class="grid">${recent().map(i=>tcard(tool(i))).join('')}</div>`:''}
+<h3>Trending</h3><div class="grid">${['ytideas','shayari','interview','imgsolve'].map(i=>tcard(tool(i))).join('')}</div>
+<div class="card">💡 <b>Daily tip</b><br>${TIPS[d%TIPS.length]}</div>`},
+chat:()=>`<div id="cl">${chat.map(m=>`<div class="m ${m.role==='user'?'u':'a'}">${esc(m.content)}</div>`).join('')||'<p class="mu">Ask anything in Hindi or English.</p>'}</div>${me?'':login()}
+<div class="row"><select id="lg"><option value="auto">Auto language</option><option value="en">English</option><option value="hi">हिन्दी</option></select><select id="ln"><option value="">Short</option><option value="1">Long</option></select><button class="g" id="nc">New chat</button></div>
+<div class="row"><input id="ci" placeholder="Type your message..." style="flex:5"><button id="cs" style="flex:0 0 70px">Send</button></div>`,
+history:()=>'<div id="hl">'+(me?'<span class="sp"></span>':login())+'</div>',
+tools:()=>`<h3>Utilities (work offline)</h3><div class="grid">${LOCAL.map(l=>`<a class="tool" href="#/l/${l[0]}">${l[2]}<br>${l[1]}</a>`).join('')}</div>`+['write','life','translate','image'].map(c=>`<h3>${CATS[c]}</h3><div class="grid">${T.filter(t=>t[2]===c).map(tcard).join('')}</div>`).join(''),
+study:()=>`<h3>Study Assistant</h3><div class="grid">${T.filter(t=>t[2]==='study').map(tcard).join('')}</div><p class="mu">PDF helper: copy text from your PDF and use Chapter Summary or Notes.</p>`,
+creative:()=>`<h3>Creative Studio</h3><div class="grid">${T.filter(t=>t[2]==='creative').map(tcard).join('')}</div>`,
+help:()=>`<div class="card"><b>Help Center</b><p>• Sign up, then pick a tool and describe what you need.<br>• Use Chat for follow-up questions.<br>• Answers can be wrong: double-check important facts, and never rely on AI for medical, legal or financial decisions.<br>• To delete your account and data: Profile → Delete account.</p></div>`,
+privacy:()=>`<div class="card"><b>Privacy Policy</b><p>We store your email, name, and the prompts/answers in your history so you can see them later. Your prompts are sent to our AI provider to produce answers. Ads (if enabled) may use cookies per Google AdSense policies. You can delete individual history items or your whole account at any time in the app. We do not sell personal data. Contact: add your support email here.</p></div>`};
+const render=async()=>{const h=location.hash.slice(2)||'',[p,a]=h.split('/');
+ $('#nv').innerHTML=NAV.map(n=>`<a href="#/${n[0]}" class="${p===n[0]?'on':''}">${n[1]}<br>${n[2]}</a>`).join('');
+ const v=$('#v');
+ if(p==='t')return toolPage(a);if(p==='l')return localTool(a);if(p==='profile')return profile();
+ v.innerHTML=(R[p]||R[''])();bind(p)};
+function bind(p){
+ if(p===''){const go=()=>{const q=$('#q').value.trim();if(q){chat=[];sessionStorage.q=q;location.hash='#/chat'}};$('#go').onclick=go;$('#q').onkeydown=e=>e.key==='Enter'&&go();
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)$('#mic').style.display='none';else $('#mic').onclick=()=>{const r=new SR();r.lang='hi-IN';r.onresult=e=>{$('#q').value=e.results[0][0].transcript;go()};r.start()}}
+ if(p==='chat'){const send=async()=>{const i=$('#ci'),t=i.value.trim();if(!t||!me)return;i.value='';chat.push({role:'user',content:t});draw();$('#cs').disabled=true;
+   try{const r=await api('ai',{tool:'chat',messages:chat,lang:$('#lg').value,long:!!$('#ln').value});chat.push({role:'assistant',content:r.text})}catch(e){chat.push({role:'assistant',content:'⚠️ '+e.message})}
+   $('#cs').disabled=false;draw()};
+  const draw=()=>{$('#cl').innerHTML=chat.map((m,i)=>`<div class="m ${m.role==='user'?'u':'a'}">${esc(m.content)}${m.role==='assistant'?acts(m.content):''}</div>`).join('')+($('#cs').disabled?'<div class="m a"><span class="sp"></span></div>':'');scrollTo(0,document.body.scrollHeight)};
+  $('#cs').onclick=send;$('#ci').onkeydown=e=>e.key==='Enter'&&send();$('#nc').onclick=()=>{chat=[];draw()};if(sessionStorage.q){$('#ci').value=sessionStorage.q;delete sessionStorage.q;send()}else if(chat.length)draw()}
+ if(p==='history'&&me)loadHist()}
+async function loadHist(){try{const h=await api('history');$('#hl').innerHTML=h.length?h.map(x=>{_o.push(x.answer);const i=_o.length-1;return `<div class="card"><b>${esc((tool(x.tool)||[0,'Chat'])[1])}</b> <small>${x.created}</small><br><small>${esc(x.prompt)}</small><div class="out" style="max-height:140px;overflow:auto;margin-top:6px">${esc(x.answer)}</div><div class="row" style="margin-top:8px"><button class="g" onclick="CP(${i})">Copy</button><button class="g" onclick="api('history/${x.id}/fav',{}).then(loadHist)">${x.fav?'★':'☆'} Save</button><button class="g" onclick="api('history/${x.id}',0,'DELETE').then(loadHist)">Delete</button></div></div>`}).join(''):'<p class="mu">Nothing yet.</p>'}catch(e){$('#hl').textContent=e.message}}
+function toolPage(id){const t=tool(id);if(!t)return location.hash='#/';localStorage.rc=JSON.stringify([id,...recent().filter(x=>x!==id)].slice(0,4));
+ const img=t[2]==='image';$('#v').innerHTML=`<h3>${t[3]} ${t[1]}</h3>${me?'':login()}<div class="card">
+ ${img?'<input type="file" id="f" accept="image/*">':''}<textarea id="i" rows="${img?3:6}" placeholder="${t[4]}"></textarea>
+ <div class="row">${id==='translate'?'<select id="tg"><option>English</option><option>Hindi</option><option>Spanish</option><option>French</option><option>German</option><option>Arabic</option><option>Japanese</option></select>':''}
+ <select id="lg"><option value="auto">Auto language</option><option value="en">English</option><option value="hi">हिन्दी</option></select><select id="ln"><option value="">Short</option><option value="1">Long</option></select></div>
+ <button id="rn" style="margin-top:8px;width:100%">Generate</button></div><div id="o"></div>`;
+ $('#rn').onclick=async()=>{if(!me)return location.hash='#/profile';const b={tool:id,input:$('#i').value,lang:$('#lg').value,long:!!$('#ln').value};if(id==='translate')b.target=$('#tg').value;
+  if(img){const f=$('#f').files[0];if(!f)return alert('Choose an image');b.image=await shrink(f)}else if(!b.input.trim())return;
+  $('#rn').disabled=true;$('#o').innerHTML='<div class="card"><span class="sp"></span> Thinking...</div>';
+  try{const r=await api('ai',b);$('#o').innerHTML=`<div class="card out">${esc(r.text)}${acts(r.text)}</div>`}catch(e){$('#o').innerHTML=`<div class="card">⚠️ ${esc(e.message)}</div>`}$('#rn').disabled=false}}
+const shrink=(f,max=1400,q=.8)=>new Promise(res=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};i.src=URL.createObjectURL(f)});
+function localTool(id){const v=$('#v');
+ if(id==='calc'){v.innerHTML='<div class="card"><input id="e" placeholder="e.g. (12+8)*3/4"><button id="b">=</button><h2 id="r"></h2></div>';$('#b').onclick=()=>{const s=$('#e').value;$('#r').textContent=/^[\d+\-*/().%\s^]+$/.test(s)?(()=>{try{return Function('"use strict";return ('+s.replace(/\^/g,'**')+')')()}catch{return 'Error'}})():'Numbers and + - * / ( ) only'}}
+ if(id==='words'){v.innerHTML='<div class="card"><textarea id="t" rows="8" placeholder="Paste text"></textarea><p id="r"></p></div>';$('#t').oninput=e=>{const s=e.target.value;$('#r').textContent=`${s.trim()?s.trim().split(/\s+/).length:0} words · ${s.length} characters · ${s.split(/[.!?।]+/).filter(x=>x.trim()).length} sentences`}}
+ if(id==='pass'){v.innerHTML='<div class="card"><input id="n" type="number" value="16" min="8" max="64"><button id="b">Generate</button><h3 id="r" style="word-break:break-all"></h3></div>';$('#b').onclick=()=>{const c='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%&*',a=crypto.getRandomValues(new Uint32Array(+$('#n').value||16));$('#r').textContent=[...a].map(x=>c[x%c.length]).join('')}}
+ if(id==='unit'){const U={Length:{m:1,km:1000,cm:.01,mile:1609.344,ft:.3048,inch:.0254},Weight:{kg:1,g:.001,lb:.45359237,oz:.0283495},Data:{MB:1,GB:1024,KB:1/1024,TB:1048576}};
+  v.innerHTML=`<div class="card"><select id="k">${Object.keys(U).map(k=>`<option>${k}</option>`).join('')}</select><div class="row"><input id="a" type="number" value="1"><select id="f"></select><select id="t"></select></div><h2 id="r"></h2></div>`;
+  const fill=()=>{const o=Object.keys(U[$('#k').value]).map(x=>`<option>${x}</option>`).join('');$('#f').innerHTML=o;$('#t').innerHTML=o;calc()},calc=()=>{const u=U[$('#k').value];$('#r').textContent=(+$('#a').value*u[$('#f').value]/u[$('#t').value]).toPrecision(8)/1+' '+$('#t').value};
+  $('#k').onchange=fill;['a','f','t'].forEach(i=>$('#'+i).oninput=calc);fill()}
+ if(id==='imgz'){v.innerHTML='<div class="card"><input type="file" id="f" accept="image/*"><label>Quality <input id="q" type="range" min="20" max="95" value="70"></label><div id="r"></div></div>';$('#f').onchange=async()=>{const f=$('#f').files[0];const d=await shrink(f,2000,$('#q').value/100);const b=await (await fetch(d)).blob();$('#r').innerHTML=`${(f.size/1024)|0} KB → ${(b.size/1024)|0} KB<br><a download="compressed.jpg" href="${d}"><button>Download</button></a>`}}
+ if(id==='notes'){const L=()=>JSON.parse(localStorage.nt||'[]');const draw=()=>{$('#l').innerHTML=L().map((n,i)=>`<div class="card out">${esc(n)}<br><button class="g" onclick="(()=>{const a=JSON.parse(localStorage.nt);a.splice(${i},1);localStorage.nt=JSON.stringify(a);localStorage.nt&&dispatchEvent(new Event('hashchange'))})()">Delete</button></div>`).join('')};
+  v.innerHTML='<div class="card"><textarea id="t" rows="4" placeholder="Write a note"></textarea><button id="b">Save note</button></div><div id="l"></div>';$('#b').onclick=()=>{const t=$('#t').value.trim();if(t){localStorage.nt=JSON.stringify([t,...L()]);$('#t').value='';draw()}};draw()}}
+async function profile(){const v=$('#v');
+ const th=`<div class="card"><button class="g" id="dm">Toggle dark mode</button> <a href="#/help"><button class="g">Help</button></a> <a href="#/privacy"><button class="g">Privacy</button></a></div>`;
+ if(!me){v.innerHTML=`<div class="card"><b>Log in or sign up</b><input id="n" placeholder="Name (sign up)"><input id="e" type="email" placeholder="Email"><input id="p" type="password" placeholder="Password (8+ chars)"><div class="row"><button id="li">Log in</button><button class="g" id="su">Sign up</button></div><p id="er" class="mu"></p><small>Google login: see README (optional add-on).</small></div>`+th;
+  const go=path=>async()=>{try{const r=await api(path,{email:$('#e').value,password:$('#p').value,name:$('#n').value});token=r.token;me=r.user;localStorage.t=token;localStorage.me=JSON.stringify(me);location.hash='#/'}catch(e){$('#er').textContent=e.message}};$('#li').onclick=go('login');$('#su').onclick=go('register')}
+ else{v.innerHTML=`<div class="card"><b>${esc(me.name||'')}</b><br>${esc(me.email)} ${me.role==='admin'?'· Admin':''}<div class="row" style="margin-top:8px"><button class="g" id="lo">Log out</button><button class="g" id="dl">Delete account</button></div></div>`+th+(me.role==='admin'?'<div id="ad2"><span class="sp"></span></div>':'');
+  $('#lo').onclick=()=>logout();$('#dl').onclick=async()=>{if(confirm('Delete your account and all data permanently?')){await api('me',0,'DELETE');logout()}};if(me.role==='admin')adminPanel()}
+ $('#dm').onclick=()=>{const d=document.documentElement;d.dataset.t=d.dataset.t==='dark'?'light':'dark';localStorage.th=d.dataset.t}}
+async function adminPanel(){try{const [s,u]=await Promise.all([api('admin/stats'),api('admin/users')]);
+ $('#ad2').innerHTML=`<div class="card"><b>Admin · Analytics</b><br>${s.users} users · ${s.requests} AI requests<br><small>Top tools: ${s.top.map(t=>esc(t.tool)+' '+t.n).join(', ')||'—'}</small></div>
+ <div class="card"><b>Notification banner</b><input id="nt" value="${esc(s.notice)}" placeholder="Message shown on Home"><div class="row"><button id="sn">Save</button><button class="g" id="ta">Ads: ${s.ads==='1'?'ON':'OFF'}</button></div></div>
+ <div class="card"><b>Users</b>${u.map(x=>`<div class="row" style="margin:6px 0"><small style="flex:3">${esc(x.email)}</small>${x.role==='admin'?'<small>admin</small>':`<button class="g" onclick="api('admin/users/${x.id}/ban',{}).then(adminPanel)">${x.banned?'Unban':'Ban'}</button>`}</div>`).join('')}</div>`;
+ $('#sn').onclick=()=>api('admin/settings',{notice:$('#nt').value}).then(adminPanel);$('#ta').onclick=()=>api('admin/settings',{ads:s.ads==='1'?'0':'1'}).then(adminPanel)}catch(e){$('#ad2').textContent=e.message}}
+addEventListener('hashchange',render);
+(async()=>{try{cfg=await api('config')}catch{}
+ if(cfg.adsense){const s=document.createElement('script');s.async=1;s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+cfg.adsense;s.crossOrigin='anonymous';document.head.appendChild(s);
+  $('#ad').innerHTML=`<ins class="adsbygoogle" style="display:block;min-height:50px" data-ad-client="${esc(cfg.adsense)}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;try{(adsbygoogle=window.adsbygoogle||[]).push({})}catch{}}
+ render();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')})();
+</script></body></html>

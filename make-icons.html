@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make Icons</title>
+</head>
+<body style="font-family:sans-serif;padding:20px">
+<h3>AI Help Icons</h3>
+<button onclick="dl(192,'icon-192.png')">Download 192</button><br><br>
+<button onclick="dl(512,'icon-512.png')">Download 512</button><br><br>
+<button onclick="dl(512,'icon-maskable-512.png')">Download maskable</button>
+<script>
+function dl(size, name) {
+  var c = document.createElement('canvas');
+  c.width = c.height = size;
+  var x = c.getContext('2d');
+  var g = x.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, '#6D4AFF');
+  g.addColorStop(1, '#2482FF');
+  x.fillStyle = g;
+  x.fillRect(0, 0, size, size);
+  var R = size * 0.27, cx = size / 2;
+  x.beginPath();
+  for (var i = 0; i <= 400; i++) {
+    var a = 2 * Math.PI * i / 400;
+    var px = cx + R * Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 3);
+    var py = cx + R * Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 3);
+    if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+  }
+  x.closePath();
+  x.fillStyle = '#fff';
+  x.fill();
+  var l = document.createElement('a');
+  l.download = name;
+  l.href = c.toDataURL('image/png');
+  l.click();
+}
+</script>
+</body>
+</html>
